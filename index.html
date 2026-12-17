@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absolutely Pristine Dive</title>
+<!-- Put face.jpg next to this HTML file to use your face by default. -->
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{background:#081b42;color:#f2f9ff;font-family:monospace;font-size:16px}button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:4px}.world{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 10%,#0002 65%,#02071d70 100%)}.top{position:fixed;inset:20px 22px auto;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:2}.title{font-size:17px;letter-spacing:1px;font-weight:bold;text-transform:uppercase;text-shadow:2px 2px #061548}.tools{display:flex;gap:8px}.btn{border:2px solid #93c8e5;border-radius:0;background:#071c3cc9;box-shadow:3px 3px #020c27;padding:9px 13px;font-weight:bold}.btn:hover{background:#1d5274}.depth{position:fixed;left:50%;top:80px;transform:translateX(-50%);text-align:center;font-weight:900;text-shadow:0 3px #07214b,3px 0 #07214b;z-index:1}.depth output{font-size:clamp(30px,5vw,48px);white-space:nowrap;letter-spacing:1px}.depth span{display:block;font-size:12px;margin-top:4px;letter-spacing:2px;color:#c9e1ff;text-transform:uppercase}.creature{position:fixed;left:50%;top:43%;width:clamp(130px,24vw,222px);height:clamp(130px,24vw,222px);display:grid;place-items:center;transform:translate(-50%,-50%);pointer-events:none;z-index:1;will-change:transform}.creature img,.creature canvas{width:100%;height:100%;object-fit:contain;filter:drop-shadow(4px 8px 0 #020b2277);user-select:none}.creature canvas{image-rendering:pixelated;width:86%;height:86%;animation:bob 3.5s ease-in-out infinite}.creature img{animation:bob 3.5s ease-in-out infinite}.caption{position:fixed;top:65%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(80vw,480px);text-align:center;overflow-wrap:anywhere;padding:8px 12px;background:#061c3bc7;border:2px solid #a0d7ef;color:#f0faff;font-size:clamp(15px,2.4vw,20px);line-height:1.35;z-index:2;box-shadow:4px 4px #020b2b;pointer-events:none}.caption:empty{display:none}.panel{position:fixed;bottom:clamp(21px,6vh,55px);left:50%;transform:translateX(-50%);width:min(550px,calc(100% - 32px));padding:12px;background:#041631d9;border:3px solid #85c7ed;box-shadow:5px 5px #020b24;z-index:3}form{display:flex;gap:8px}.input{flex:1;min-width:0;background:#102f55;border:2px solid #4e8bbd;padding:13px 12px;border-radius:0;outline:0}.input::placeholder{color:#b1d4e7}.sink{background:#99dff8;color:#092445;border:2px solid #d1f7ff;padding:11px 18px;font-weight:900;border-radius:0;box-shadow:3px 3px #315580}.sink:hover{background:#c9faff}.sink:active{transform:translate(3px,3px);box-shadow:none}.sink:disabled{opacity:.55;cursor:wait}.hidden{display:none!important}.file{display:none}@keyframes bob{0%,100%{transform:translateY(-4px) rotate(-3deg)}50%{transform:translateY(5px) rotate(3deg)}}@media(max-width:520px){.top{inset:12px 10px auto}.title{font-size:13px;max-width:125px;line-height:1.25}.btn{padding:8px;font-size:12px}.depth{top:65px}.creature{top:43%;width:145px;height:145px}.caption{top:62%}.input{padding:12px 8px}.sink{padding:10px 12px}.panel{padding:9px}}@media(max-height:480px){.depth{top:50px}.depth output{font-size:28px}.creature{top:44%;width:100px;height:100px}.caption{top:65%;font-size:12px;padding:3px 5px}.panel{bottom:10px}}@media(prefers-reduced-motion:reduce){.creature img,.creature canvas{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="world" class="world" aria-hidden="true"></canvas><div class="vignette"></div>
+<header class="top"><div class="title">absolutely pristine dive</div><div class="tools"><button class="btn" id="replace">upload image</button><button class="btn" id="reset">reset</button></div><input id="file" class="file" type="file" accept="image/*"></header>
+<div class="depth"><output id="depth">0 m</output><span>below the surface</span></div>
+<div class="creature" id="creature"><canvas id="default" width="32" height="32" role="img" aria-label="A silly pixel potato"></canvas><img id="avatar" class="hidden" alt="Your sinking image"></div>
+<div class="caption" id="caption" aria-live="polite"></div>
+<section class="panel"><form id="form"><input id="input" class="input" placeholder="type literally anything..." aria-label="Enter anything" autocomplete="off"><button class="sink" id="sink" type="submit">SINK ↓</button></form></section>
+<script>
+const $=id=>document.getElementById(id),world=$('world'),ctx=world.getContext('2d'),creature=$('creature'),caption=$('caption'),depthDisplay=$('depth'),input=$('input'),sink=$('sink');
+let depth=0,target=0,displayDepth=0,started=0,from=0,falling=false,objectURL=null,clock=0,W=240,H=160;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){W=Math.max(140,Math.round(innerWidth/5));H=Math.max(100,Math.round(innerHeight/5));world.width=W;world.height=H;ctx.imageSmoothingEnabled=false}window.addEventListener('resize',resize);resize();
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
+function mix(a,b,t){return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')'}
+function hash(v){const x=Math.sin(v*12.9898+78.233)*43758.5453;return x-Math.floor(x)}
+const shades=[[40,153,205],[21,96,166],[14,51,111],[10,30,76],[7,17,45],[3,9,28]];
+function waterColor(d){let z=Math.min(4.999,Math.max(0,d/650));return mix(shades[Math.floor(z)],shades[Math.floor(z)+1],z%1)}
+function fish(x,y,s,flip,deep){const c=deep?'#5373a2':'#68b4d1',light=deep?'#304d7b':'#3395ba';ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(flip?-s:s,s);rect(-4,-2,7,4,c);rect(-2,-3,3,6,c);rect(-6,-3,2,6,light);rect(2,-1,2,2,c);rect(1,-1,1,1,'#0a2143');ctx.restore()}
+function renderOcean(t){const offset=displayDepth*.30;for(let y=0;y<H;y+=4)rect(0,y,W,4,waterColor(displayDepth+(y-H*.43)*4));
+if(offset<H*.35){let yy=-offset;for(let x=-10;x<W+10;x+=12){let wave=Math.round(Math.sin(x*.16+t*.0007)*2);rect(x,yy+wave,10,2,'#82d7f3');rect(x+2,yy+wave+4,14,1,'#67c8ec');}for(let k=0;k<7;k++){let x=k*W/6+Math.sin(t*.00035+k)*8;ctx.fillStyle='rgba(139,224,255,.055)';ctx.beginPath();ctx.moveTo(x-5,yy);ctx.lineTo(x+5,yy);ctx.lineTo(x+W*.23,yy+H*.65);ctx.lineTo(x+W*.08,yy+H*.65);ctx.fill()}}
+for(let k=-1;k<Math.ceil(H/20)+2;k++){let band=Math.floor(offset/20)+k;let y=band*20-offset+hash(band*13)*12;for(let j=0;j<3;j++){let x=hash(band*31+j*9)*W;let a=0.10+hash(band*11+j)*.18;let b=hash(band*59+j);rect(x,y+j*3, b>.7?2:1,1,'rgba(182,225,255,'+a+')');if(b>.86){rect(x-1,y+j*3-2,1,1,'rgba(182,225,255,.28)');rect(x-2,y+j*3-1,1,3,'rgba(182,225,255,.28)');rect(x+1,y+j*3-1,1,3,'rgba(182,225,255,.28)');rect(x-1,y+j*3+2,1,1,'rgba(182,225,255,.28)')}}if(hash(band*47)>.78){let x=hash(band*18)*W;fish((x+t*.005)%W,y+8,hash(band*91)>.7?2:1,band%2===0,displayDepth>1200)}}
+for(let j=0;j<13;j++){let y=(H+(hash(j*43)*H-(t*.009)%H))%H;let x=hash(j*8)*W+Math.sin(t*.0009+j)*2;ctx.strokeStyle='rgba(172,228,255,.24)';ctx.strokeRect(Math.round(x),Math.round(y),j%3+1,j%3+1)}
+}
+function drawPotato(){let p=$('default').getContext('2d');const r=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(x,y,w,h)};const rows=[[10,11],[7,17],[5,21],[4,23],[3,25],[2,26],[2,26],[2,27],[2,27],[2,28],[3,27],[3,27],[3,27],[4,26],[4,25],[5,24],[6,22],[7,21],[8,19],[10,16],[13,11]];rows.forEach(([x,w],i)=>r(x,i+6,w,1,'#644125'));rows.slice(1,-1).forEach(([x,w],i)=>r(x+1,i+7,w-2,1,i>14?'#a36540':'#c99558'));r(8,10,7,2,'#e7bc79');r(6,13,3,2,'#95633a');r(21,20,4,2,'#946038');r(11,23,3,2,'#946038');r(18,9,3,2,'#ad7345');r(10,13,5,6,'#f8f4dc');r(17,13,5,6,'#f8f4dc');r(12,15,2,3,'#171b25');r(18,15,2,3,'#171b25');r(15,21,3,1,'#51331d')}
+drawPotato();
+
+// Change this filename if your default picture has a different name.
+const defaultPicture = 'face.jpg';
+let userChoseImage = false;
+const defaultImage = new Image();
+defaultImage.onload = () => {
+  if (userChoseImage) return;
+  $('avatar').src = defaultPicture;
+  $('avatar').classList.remove('hidden');
+  $('default').classList.add('hidden');
+};
+defaultImage.src = defaultPicture;
+
+function frame(t){clock=t;let shift=0;if(falling){let progress=Math.min(1,(t-started)/1650);let ease=progress*progress*(3-2*progress);displayDepth=from+(target-from)*ease;shift=Math.sin(progress*Math.PI)*Math.min(innerHeight*.17,95);if(progress>=1){falling=false;depth=target;displayDepth=depth;sink.disabled=false;input.focus({preventScroll:true})}}depthDisplay.value=Math.round(displayDepth).toLocaleString('en-US')+' m';creature.style.transform='translate(-50%,calc(-50% + '+shift+'px))';renderOcean(t);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+$('form').addEventListener('submit',e=>{e.preventDefault();if(falling)return;let text=input.value.trim();if(!text)return;caption.textContent=text;input.value='';from=displayDepth;target=depth+500;if(reduced){depth=target;displayDepth=target}else{started=performance.now();falling=true;sink.disabled=true}});
+$('replace').onclick=()=>$('file').click();$('file').addEventListener('change',()=>{const file=$('file').files[0];if(!file)return;userChoseImage=true;const candidate=URL.createObjectURL(file);const img=new Image();img.onload=()=>{if(objectURL)URL.revokeObjectURL(objectURL);objectURL=candidate;$('avatar').src=candidate;$('avatar').classList.remove('hidden');$('default').classList.add('hidden')};img.onerror=()=>{URL.revokeObjectURL(candidate);alert('Choose a readable image file.')};img.src=candidate;$('file').value=''});
+$('reset').onclick=()=>{falling=false;depth=0;target=0;displayDepth=0;sink.disabled=false;caption.textContent='';input.value='';input.focus({preventScroll:true})};
+</script></body></html>
